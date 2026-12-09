@@ -20,7 +20,7 @@ function scenarioCourseKeys(term) {
 }
 
 function canOverride(result) {
-    return !['pe_nstp', 'special', 'no_units'].includes(result.kind);
+    return !['course_code', 'special', 'no_units'].includes(result.kind);
 }
 
 function projectGrades(baseline, draft, settings) {

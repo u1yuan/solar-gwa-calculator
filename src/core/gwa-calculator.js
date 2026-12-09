@@ -1,6 +1,6 @@
 const DEFAULT_SETTINGS = {
-    excludePrefixes: ['PE', 'NSTP', 'NSTPCWTS'],
-    excludeCodes: ['GED0004', 'GED0015', 'GED0023'],
+    excludePrefixes: ['NSTP', 'NSTPCWTS'],
+    excludeCodes: [],
     includeOverrides: [],
 };
 
@@ -36,7 +36,7 @@ function classifyGrade(mark) {
 }
 
 function evaluateCourse(course, settings) {
-    if (isExcludedCourse(course.code, settings)) return { kind: 'pe_nstp', label: 'PE / NSTP' };
+    if (isExcludedCourse(course.code, settings)) return { kind: 'course_code', label: 'Excluded by course code' };
     if (!(course.units > 0)) return { kind: 'no_units', label: 'No units' };
 
     const final = classifyGrade(course.final);

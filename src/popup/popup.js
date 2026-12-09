@@ -13,7 +13,7 @@ const captureErrors = {
     invalid_units: 'A course has unreadable units. Saved grades are still available.',
 };
 const exclusionLabels = {
-    pe_nstp: 'PE / NSTP', special: 'special marks', blank: 'not posted',
+    course_code: 'Excluded by course code', special: 'special marks', blank: 'not posted',
     unknown: 'unrecognized marks', no_units: 'zero units',
 };
 const termSelect = byId('gpa-term');

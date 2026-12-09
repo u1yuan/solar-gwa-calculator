@@ -1,6 +1,7 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const { calculateGrades, evaluateCourse, DEFAULT_SETTINGS } = require('../src/core/gwa-calculator');
+const { canOverride, projectGrades, scenarioCourseKeys } = require('../src/core/what-if');
 const { applyCapture } = require('../src/core/state');
 
 function term(key, courses) {
@@ -31,10 +32,11 @@ const mornings = Array.from({ length: 7 }, (_, index) => new Date(Date.UTC(2026,
 
 test('PRD GPA, CGPA, failed attempt, retake, and provisional totals', () => {
     const grades = calculateGrades([third, first, second]);
-    assert.deepEqual(grades.terms.map(term => term.gpa.toFixed(2)), ['3.75', '0.00', '3.17']);
-    assert.deepEqual(grades.terms.map(term => term.runningUnits), [6, 9, 18]);
-    assert.equal(grades.cgpa.toFixed(2), '2.83');
-    assert.equal(grades.totalUnits, 18);
+    assert.deepEqual(grades.terms.map(term => term.gpa.toFixed(2)), ['3.81', '0.00', '3.17']);
+    assert.deepEqual(grades.terms.map(term => term.runningUnits), [8, 11, 20]);
+    assert.deepEqual(grades.terms.map(term => term.runningCgpa.toFixed(2)), ['3.81', '2.77', '2.95']);
+    assert.equal(grades.cgpa.toFixed(2), '2.95');
+    assert.equal(grades.totalUnits, 20);
     assert.equal(grades.provisional, true);
 });
 
@@ -52,7 +54,7 @@ test('recapture updates the GPA focus, deduplicates history, and preserves the c
     assert.equal(state.lastViewedTermKey, fourth.key);
     assert.equal(grades.coverage.key, third.key);
     assert.equal(grades.contributingChangedAt, mornings[2]);
-    assert.equal(grades.totalUnits, 18);
+    assert.equal(grades.totalUnits, 20);
 });
 
 test('invalid capture preserves grades and manual selection, while blank marks replace posted grades', () => {
@@ -69,22 +71,63 @@ test('invalid capture preserves grades and manual selection, while blank marks r
     assert.equal(calculateGrades(Object.values(state.terms)).totalUnits, 0);
 });
 
-test('grade priority, special marks, and the verified PE codes', () => {
+test('PE counts by default and follows grade priority, failure, and special-mark rules', () => {
     const evaluate = (code, final, midterm = '3.5') => evaluateCourse({ code, units: 3, final, midterm }, DEFAULT_SETTINGS);
+    for (const code of ['PE1', 'PE 2', 'P.E. 3', 'PE-4A', 'GED0004', 'GED0015', 'GED0023']) {
+        const result = evaluate(code, '4.0');
+        assert.equal(result.points, 4, code);
+        assert.equal(result.provisional, undefined, code);
+    }
     for (const mark of ['6', '7.0', '8', '9.0', 'INC', '9.5']) {
-        assert.equal(evaluate('CS1', mark).kind, 'special', mark);
+        assert.equal(evaluate('GED0004', mark).kind, 'special', mark);
     }
-    for (const code of ['PE 2', 'P.E. 3', 'NSTP-CWTS 1', 'GED0004', 'GED0015', 'GED0023']) {
-        assert.equal(evaluate(code, '4.0').kind, 'pe_nstp', code);
+    for (const code of ['NSTP1', 'NSTP 2', 'NSTP-CWTS 1']) {
+        assert.deepEqual(evaluate(code, '4.0'), { kind: 'course_code', label: 'Excluded by course code' }, code);
     }
+
+    const peGrades = calculateGrades([term('20252026-1', [
+        ['GED0004', 2, '4.0', '0.5'],
+        ['GED0015', 2, '3.5', ''],
+        ['GED0023', 2, '0.0', ''],
+    ])]);
+    assert.equal(peGrades.totalUnits, 6);
+    assert.equal(peGrades.totalPoints, 7);
+    assert.deepEqual(peGrades.terms[0].courses.map(course => course.result.kind), ['failed', 'graded', 'failed']);
+    assert.deepEqual(peGrades.terms[0].courses.map(course => Boolean(course.result.provisional)), [false, true, true]);
+    assert.equal(peGrades.provisional, true);
     assert.equal(evaluate('PED101', '3.25').points, 3.25);
     assert.equal(evaluate('CS1', '3.5abc').kind, 'unknown');
-    assert.equal(evaluate('CS1', '0.5').points, 0);
-    assert.equal(evaluate('CS1', '').provisional, true);
 });
 
-test('the PRD scenario projects 3.07 CGPA, +0.24, and 21 units without modifying saved courses', () => {
-    const { projectGrades, scenarioCourseKeys } = require('../src/core/what-if');
+test('saved terms recalculate with the new defaults and honor explicit settings in What-if', () => {
+    const saved = term('20252026-1', [
+        ['PE1', 2, '', '4.0'],
+        ['GED0004', 2, '', '3.0'],
+        ['NSTP1', 3, '', '1.0'],
+    ]);
+    const state = JSON.parse(JSON.stringify(applyCapture({}, { term: saved }, mornings[0])));
+    const terms = Object.values(state.terms);
+    assert.equal(calculateGrades(terms, state.settings).totalUnits, 4);
+
+    const settings = {
+        excludePrefixes: ['PE', 'NSTP', 'NSTPCWTS'],
+        excludeCodes: ['GED0004'],
+        includeOverrides: ['nstp-1'],
+    };
+    const baseline = calculateGrades(terms, settings);
+    assert.deepEqual(baseline.exclusions, { course_code: 2 });
+    assert.deepEqual(baseline.terms[0].courses.map(course => canOverride(course.result)), [false, false, true]);
+    const [pe, ged, nstp] = scenarioCourseKeys(saved);
+    const draft = {
+        overrides: { [pe]: '2.0', [ged]: '2.0', [nstp]: '3.0' },
+        hypotheticalTerms: [{ courses: [{ code: 'P.E. 2', units: '2', grade: '4.0' }] }],
+    };
+    const projection = projectGrades(baseline, draft, settings);
+    assert.equal(projection.totalUnits, 3);
+    assert.equal(projection.cgpa, 3);
+});
+
+test('the PRD scenario projects 3.15 CGPA, +0.20, and 23 units without modifying saved courses', () => {
     const { applyDraft } = require('../src/core/state');
     const state = [first, second, third].reduce((state, term, index) => applyCapture(state, { term }, mornings[index]), {});
     const baseline = calculateGrades(Object.values(state.terms));
@@ -97,9 +140,9 @@ test('the PRD scenario projects 3.07 CGPA, +0.24, and 21 units without modifying
 
     const reopened = JSON.parse(JSON.stringify(applyDraft(state, draft)));
     const projected = projectGrades(baseline, reopened.whatIfDraft);
-    assert.equal(projected.cgpa.toFixed(2), '3.07');
-    assert.equal(projected.delta.toFixed(2), '0.24');
-    assert.equal(projected.totalUnits, 21);
+    assert.equal(projected.cgpa.toFixed(2), '3.15');
+    assert.equal(projected.delta.toFixed(2), '0.20');
+    assert.equal(projected.totalUnits, 23);
     assert.equal(projected.provisional, false);
     assert.equal(JSON.stringify(reopened.terms), original);
 
@@ -111,7 +154,6 @@ test('the PRD scenario projects 3.07 CGPA, +0.24, and 21 units without modifying
 });
 
 test('scenario accepts decimal inputs and counts failed projected units under the same exclusion rules', () => {
-    const { projectGrades, scenarioCourseKeys } = require('../src/core/what-if');
     const saved = term('20262027-1', [
         ['DEMO', 3, '', ''],
         ['DEMO', 2, '', '2.0'],
@@ -121,11 +163,12 @@ test('scenario accepts decimal inputs and counts failed projected units under th
     const keys = scenarioCourseKeys(saved);
     assert.notEqual(keys[0], keys[1]);
     const draft = {
-        overrides: { [keys[0]]: '3.25', [keys[2]]: '4.0', [keys[3]]: '4.0' },
+        overrides: { [keys[0]]: '3.25', [keys[2]]: '3.0', [keys[3]]: '4.0' },
         hypotheticalTerms: [{
             label: 'Future term',
             courses: [
-                { code: 'DEMO2', units: '1.5', grade: '0' },
+                { code: 'P.E. 3', units: '1.5', grade: '0' },
+                { code: 'GED0023', units: '2', grade: '3.5' },
                 { code: 'NSTP1', units: '3', grade: '4.0' },
                 { code: 'INVALID', units: '3', grade: '4.1' },
                 { code: 'DRAFT', units: '', grade: '3.75' },
@@ -133,6 +176,6 @@ test('scenario accepts decimal inputs and counts failed projected units under th
         }],
     };
     const projection = projectGrades(calculateGrades([saved]), draft);
-    assert.equal(projection.totalUnits, 6.5);
-    assert.equal(projection.cgpa, 13.75 / 6.5);
+    assert.equal(projection.totalUnits, 11.5);
+    assert.equal(projection.cgpa, 29.75 / 11.5);
 });
