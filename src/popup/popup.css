@@ -82,16 +82,15 @@ th { background: var(--pale); }
     color: var(--muted);
 }
 .chart-legend span { display: flex; align-items: center; gap: 5px; }
-.term-line { color: #514d83; }
-.cumulative-line { color: var(--accent); }
-.legend-line { width: 14px; border-top: 2px solid currentColor; }
-.legend-point { width: 9px; height: 9px; border: 2px solid var(--muted); border-radius: 50%; }
+.final-line { color: #DC2626; }
+.midterm-line { color: #2563EB; }
+.cumulative-line { color: #008A32; }
 .chart-scroll { margin: 6px 8px 8px; overflow-x: auto; }
 .chart-scroll svg { display: block; }
 .chart-scroll text { fill: var(--muted); font-size: 10px; }
 .chart-grid { stroke: var(--line); }
 .chart-series { stroke: currentColor; stroke-width: 2; fill: none; }
-.chart-series.term-line { stroke-width: 1.4; }
+.chart-series.final-line, .chart-series.midterm-line { stroke-width: 1.4; }
 .chart-point { fill: currentColor; stroke: var(--paper); stroke-width: 1.25; }
 .provisional-point { fill: var(--paper); stroke: currentColor; stroke-width: 1.7; }
 .trend-table { border-radius: 0 0 13px 13px; overflow: hidden; }

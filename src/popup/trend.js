@@ -28,8 +28,8 @@ function renderTrend(terms) {
         termUnits.textContent = formatUnits(term.units);
         cumulativeGpa.textContent = formatGrade(term.runningCgpa);
         row.insertCell().textContent = formatUnits(term.runningUnits);
-        if (term.provisional) termGpa.append(element('span', 'Provisional', 'flag'));
-        if (term.runningProvisional) cumulativeGpa.append(element('span', 'Provisional', 'flag'));
+        if (term.provisional) termGpa.append(element('span', 'Midterm grade', 'flag'));
+        if (term.runningProvisional) cumulativeGpa.append(element('span', 'Midterm grade', 'flag'));
     }
     byId('trend-table').replaceChildren(table);
 }
@@ -62,34 +62,31 @@ function trendChart(terms) {
         chart.append(svgElement('text', { x: x(index), y: 148, 'text-anchor': 'middle' }, label));
     });
 
-    const series = [
-        { value: 'gpa', provisional: 'provisional', style: 'term-line', caption: 'Term GPA' },
-        { value: 'runningCgpa', provisional: 'runningProvisional', style: 'cumulative-line', caption: 'Running CGPA' },
-    ];
-    for (const { value, provisional, style, caption } of series) {
-        let previous = false;
-        const segments = terms.map((term, index) => {
-            const grade = term[value];
-            if (grade === null) {
-                previous = false;
-                return '';
-            }
-            const command = previous ? 'L' : 'M';
-            previous = true;
-            return command + x(index) + ' ' + y(grade);
-        });
-        chart.append(svgElement('path', { d: segments.join(' '), class: 'chart-series ' + style }));
+    const points = [];
+    for (const value of ['gpa', 'runningCgpa']) {
+        const cumulative = value === 'runningCgpa';
         terms.forEach((term, index) => {
             const grade = term[value];
             if (grade === null) return;
+            const midterm = cumulative ? term.runningProvisional : term.provisional;
+            const status = midterm ? 'Midterm grade' : 'Final grade';
+            const style = cumulative ? 'cumulative-line' : (midterm ? 'midterm-line' : 'final-line');
+            if (index > 0 && terms[index - 1][value] !== null) {
+                chart.append(svgElement('line', {
+                    x1: x(index - 1), y1: y(terms[index - 1][value]),
+                    x2: x(index), y2: y(grade), class: 'chart-series ' + style,
+                }));
+            }
             const point = svgElement('circle', {
-                cx: x(index), cy: y(grade), r: value === 'gpa' ? 5.5 : 3.5,
-                class: 'chart-point ' + style + (term[provisional] ? ' provisional-point' : ''),
+                cx: x(index), cy: y(grade), r: cumulative ? 3.5 : 5.5,
+                class: 'chart-point ' + style + (midterm ? ' provisional-point' : ''),
             });
-            const label = term.label + ' \u00b7 ' + caption + ' ' + formatGrade(grade);
-            point.append(svgElement('title', {}, label + (term[provisional] ? ' (provisional)' : '')));
-            chart.append(point);
+            const caption = cumulative ? 'Running CGPA' : 'Term GPA';
+            const detail = cumulative ? (midterm ? ' (Includes midterm grades)' : '') : ' (' + status + ')';
+            point.append(svgElement('title', {}, term.label + ' \u00b7 ' + caption + ' ' + formatGrade(grade) + detail));
+            points.push(point);
         });
     }
+    chart.append(...points);
     return chart;
 }
