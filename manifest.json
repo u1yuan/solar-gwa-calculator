@@ -1,20 +1,29 @@
 {
     "manifest_version": 3,
-    "name": "Solar GWA Calculator",
-    "version": "1.0",
-    "description": "Automatically calculate GWA",
-    "permissions": ["activeTab", "scripting"],
+    "name": "SOLAR Grades",
+    "version": "2.0",
+    "description": "Capture SOLAR grades and track GPA, CGPA, and total units.",
+    "permissions": ["storage"],
+    "background": {
+        "service_worker": "src/background.js"
+    },
+    "content_scripts": [
+        {
+            "matches": ["https://solar.feutech.edu.ph/student/grades"],
+            "js": ["src/content/parser.js", "src/content/capture.js"],
+            "run_at": "document_idle"
+        }
+    ],
     "icons": {
         "48": "assets/icons/icon48.png",
         "128": "assets/icons/icon128.png"
     },
     "action": {
         "default_popup": "src/popup/popup.html",
-        "default_title": "Calculate GWA",
+        "default_title": "SOLAR Grades",
         "default_icon": {
             "48": "assets/icons/icon48.png",
             "128": "assets/icons/icon128.png"
         }
-    },
-    "host_permissions": ["https://solar.feutech.edu.ph/*"]
+    }
 }

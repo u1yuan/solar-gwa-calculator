@@ -1,18 +1,120 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>SOLAR Grades</title>
     <link rel="stylesheet" href="popup.css">
 </head>
 <body>
-    <div class="container">
-        <h1>Solar GWA Calculator</h1>
-        <button id="calculateBtn">Calculate GWA</button>
-        <div id="result"></div>
-        <div id="error"></div>
-    </div>
+    <header class="top">
+        <h1>SOLAR Grades</h1>
+        <p id="term-count"></p>
+    </header>
+    <nav aria-label="Grades views">
+        <button id="overview-button" type="button" aria-pressed="true" aria-controls="overview">Overview</button>
+        <button id="terms-button" type="button" aria-pressed="false" aria-controls="terms">Terms</button>
+        <button id="trend-button" type="button" aria-pressed="false" aria-controls="trend">Trend</button>
+        <button id="what-if-button" type="button" aria-pressed="false" aria-controls="what-if">What-if</button>
+    </nav>
+    <main>
+        <p id="capture-error" class="notice" role="alert" hidden></p>
+        <p id="loading" role="status">Loading saved grades&hellip;</p>
+        <p id="empty" hidden>Open the Grade Report in SOLAR to save your first term.</p>
+
+        <section id="overview" aria-label="Overview" hidden>
+            <div class="metrics">
+                <section class="term-metric" aria-labelledby="gpa-label">
+                    <div class="reading">
+                        <h2 id="gpa-label">GPA</h2>
+                        <p class="number" id="gpa"></p>
+                        <span class="flag" id="gpa-provisional" hidden>Provisional</span>
+                    </div>
+                    <div class="term-control">
+                        <label for="gpa-term">GPA term</label>
+                        <select id="gpa-term"></select>
+                        <p id="gpa-units"></p>
+                    </div>
+                </section>
+                <div class="cumulative">
+                    <section>
+                        <h2>CGPA</h2>
+                        <p class="number" id="cgpa"></p>
+                        <span class="flag" id="cgpa-provisional" hidden>Provisional</span>
+                    </section>
+                    <section>
+                        <h2>Total units taken</h2>
+                        <p class="number" id="total-units"></p>
+                        <span class="flag" id="units-provisional" hidden>Provisional</span>
+                    </section>
+                </div>
+                <div class="coverage">
+                    <p id="coverage"></p>
+                    <p id="changed-at"></p>
+                </div>
+            </div>
+            <details id="exclusions" hidden>
+                <summary>Excluded courses</summary>
+                <p id="exclusion-list"></p>
+            </details>
+        </section>
+        <section id="terms" aria-label="Terms" hidden></section>
+        <section id="trend" aria-label="Trend" hidden>
+            <div class="metrics trend">
+                <div class="chart-legend" aria-hidden="true">
+                    <span><svg width="26" height="14" class="final-line">
+                        <line x1="0" x2="26" y1="7" y2="7" class="chart-series final-line"/>
+                        <circle cx="13" cy="7" r="5.5" class="chart-point"/>
+                    </svg>Final grade</span>
+                    <span><svg width="26" height="14" class="midterm-line">
+                        <line x1="0" x2="26" y1="7" y2="7" class="chart-series midterm-line"/>
+                        <circle cx="13" cy="7" r="5.5" class="chart-point provisional-point"/>
+                    </svg>Midterm grade</span>
+                    <span><svg width="26" height="14" class="cumulative-line">
+                        <line x1="0" x2="26" y1="7" y2="7" class="chart-series cumulative-line"/>
+                        <circle cx="13" cy="7" r="3.5" class="chart-point"/>
+                    </svg>Running CGPA</span>
+                </div>
+                <div class="chart-scroll" id="trend-chart" tabindex="0" role="region" aria-label="GPA trend chart"></div>
+                <div id="trend-table"></div>
+            </div>
+        </section>
+        <section id="what-if" aria-label="What-if" hidden>
+            <div class="metrics">
+                <div class="cumulative" id="projection" aria-live="polite">
+                    <section>
+                        <h2>Projected CGPA</h2>
+                        <p class="number" id="projected-cgpa"></p>
+                        <p id="projected-delta" class="term-meta"></p>
+                        <span class="flag" id="projected-provisional" hidden>Provisional</span>
+                    </section>
+                    <section>
+                        <h2>Projected total units</h2>
+                        <p class="number" id="projected-units"></p>
+                    </section>
+                </div>
+            </div>
+            <p id="draft-error" class="notice" role="alert" hidden></p>
+            <div class="section-heading">
+                <h2>Saved courses</h2>
+                <button class="secondary" id="reset-draft" type="button">Reset draft</button>
+            </div>
+            <p class="hint">Enter a grade from 0 to 4. Leave an override blank to use the saved grade.</p>
+            <div id="saved-courses"></div>
+            <div class="section-heading">
+                <h2>Future terms</h2>
+                <button class="secondary" id="add-future-term" type="button">Add term</button>
+            </div>
+            <div id="future-terms"></div>
+            <datalist id="grade-suggestions"></datalist>
+        </section>
+        <p id="last-viewed" class="last-viewed" hidden></p>
+    </main>
+    <script src="../core/state.js"></script>
     <script src="../core/gwa-calculator.js"></script>
-    <script src="../content/parser.js"></script>
+    <script src="../core/what-if.js"></script>
+    <script src="trend.js"></script>
+    <script src="scenario.js"></script>
     <script src="popup.js"></script>
 </body>
 </html>
