@@ -1,57 +1,13 @@
 # Calculation Rules
 
-## Purpose
-This document defines the exact rules the Solar GWA Calculator follows when computing a student's GWA from the portal.
+SOLAR Grades uses the same unit-weighted calculation for term GPA and cumulative GPA. Each saved row represents a course attempt, so every counted retake contributes its own points and units.
 
-## Input Fields
-The calculator will read the following fields from each course row:
-- Course name:
-- Units:
-- Grade:
-- Finals:
+- Numeric finals from 0 to 4 take priority. Marks of 0 and 0.5 count as zero points with the course units.
+- A blank final allows a numeric midterm to count. The result is provisional while any contributing attempt uses a midterm.
+- Special marks (6, 7, 8, 9, INC, and 9.5), unknown marks, and courses with no usable grade contribute zero units.
+- PE and NSTP courses are excluded, including the verified PE codes GED0004, GED0015, and GED0023.
+- Total units taken is the CGPA denominator. GPA and CGPA display to two decimal places.
 
-## Included Grades
-The following grades count toward GWA:
-- 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0
+The CGPA coverage label names the newest contributing academic term. Its change timestamp comes from the most recently changed contributing term snapshot. Unchanged revisits update the GPA focus and last-viewed timestamp.
 
-## Excluded Grades
-The following grades do not count toward GWA:
-- 6.0, 7.0, 8.0, 9.0, 0.0
-
-## Special Cases
-### Incomplete
-How should incomplete grades be handled?
-- 
-
-### Withdrawn / Dropped
-How should withdrawn or dropped subjects be handled?
-- 
-
-### Pass/Fail
-How should pass/fail subjects be handled?
-- 
-
-### Missing Data
-How should rows with missing grade or units be handled?
-- 
-
-
-## Unit Policy
-Units will be handled as follows:
-- Zero-unit subjects:
-- Lecture and lab units:
-- Non-credit subjects:
-
-## Formula
-The calculator will use this formula:
-
-GWA = sum of (grade × units) / sum of units
-
-
-## Output
-The calculator should display:
-- Final GWA:
-
-## Known Limitations
-- 
-- 
+See [PRD section 7](../PRD.md#7-cgpa-calculation-spec) for the worked example and [live report verification](grade-report-verification.md) for the observed codes and grade formats.

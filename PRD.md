@@ -370,7 +370,7 @@ The example includes a **failed course** (CS102, final 0.0 in T2) and its **reta
 | AY 2025–2026 T1 | ENG101 | 3 | 3.0 | 3.5 | 3.5 (final) | counted |
 | AY 2025–2026 T2 | CS102 | 3 | 1.0 | 0.0 | **0** (final, failed) | counted: **failed = 0 points, 3 units counted** |
 | AY 2025–2026 T2 | STAT101 | 3 | 3.5 | 7.0 | — | excluded: dropped |
-| AY 2026–2027 T1 | CS102 | 3 | 2.0 | 2.5 | 2.5 (final) | counted: **retake, 2nd attempt, counts in full** |
+| AY 2026–2027 T1 | CS102 | 3 | 2.0 | 3.0 | 3.0 (final) | counted: **retake, 2nd attempt, counts in full** |
 | AY 2026–2027 T1 | DS201 | 3 | 3.5 | *(blank)* | 3.5 (midterm) | **provisional** |
 | AY 2026–2027 T1 | ALGO201 | 3 | 3.0 | *(blank)* | 3.0 (midterm) | **provisional** |
 | AY 2026–2027 T1 | THESIS1 | 1 | *(blank)* | *(blank)* | — | excluded: blank |
@@ -385,7 +385,7 @@ T2 2025–26:  points = 3·0 (CS102 failed)                               = 0.0
              units  = 3                                                = 3
              GPA    = 0.0 / 3                                          = 0.00
 
-T1 2026–27:  points = 3·2.5 (CS102 retake) + 3·3.5 + 3·3.0 = 7.5 + 10.5 + 9.0 = 28.5
+T1 2026–27:  points = 3·3.0 (CS102 retake) + 3·3.5 + 3·3.0 = 9.0 + 10.5 + 9.0 = 28.5
              units  = 3 + 3 + 3                                        = 9
              GPA    = 28.5 / 9                                         = 3.1666…  → 3.17  (provisional)
 ```

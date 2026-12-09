@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Grade Report</title>
+</head>
+<body>
+    <div class="content-wrapper">
+        <header class="content-header"><h1>Grade Report</h1></header>
+        <form method="post" class="standard-form">
+            <span class="horizontal">Term - School Year :</span>
+            <select name="school_year" id="school_year" aria-label="Select Term and School Year">
+                <option value=""></option>
+                <option value="1 - 20262027">1 - 20262027</option>
+                <option value="2 - 20242025" selected>2 - 20242025</option>
+            </select>
+            <button type="submit" id="submit" name="submit" value="submit">Submit</button>
+        </form>
+        <hr>
+        <section class="content">
+            <div class="container-fluid">
+                <div class="row">
+                    <table id="gradesTable" class="table table-striped table-bordered">
+                        <thead>
+                            <tr><th>COURSE CODE</th><th>COURSE TITLE</th><th>SECTION</th><th>UNITS</th><th>MIDTERM</th><th>FINAL</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>DEMO101</td><td>Discrete Structures</td><td>F02</td><td>3</td><td> 2.5 </td><td> 3.5 </td></tr>
+                            <tr><td>GED0015</td><td>Physical Education 2</td><td>F02</td><td>2</td><td> 3.0 </td><td> 3.5 </td></tr>
+                            <tr><td>NSTP1</td><td>Civic Welfare Training Service 1</td><td>F02</td><td>3</td><td> 4.0 </td><td> 3.5 </td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </div>
+</body>
+</html>
