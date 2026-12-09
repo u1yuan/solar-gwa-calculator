@@ -24,7 +24,7 @@ Selecting an older term changed the dropdown immediately while the original rows
 | Civic Welfare Training Service 1 | `NSTP1` |
 | Civic Welfare Training Service 2 | `NSTP2` |
 
-Use exact-code defaults for the three verified PE codes and keep the `NSTP` rule for the two verified NSTP codes. A blanket `GED` prefix would cover courses beyond the verified PE list. The reports displayed `1.0`, `1.5`, `2.0`, `2.5`, `3.0`, `3.5`, `4.0`, and `9.0`. The observed `9.0` appeared in midterm cells.
+The three verified PE codes follow the standard grading rules. The `NSTP` exclusion prefix covers the two verified NSTP codes. The reports displayed `1.0`, `1.5`, `2.0`, `2.5`, `3.0`, `3.5`, `4.0`, and `9.0`. The observed `9.0` appeared in midterm cells.
 
 ## Assumptions still open
 

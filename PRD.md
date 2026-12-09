@@ -22,7 +22,7 @@
 | D1 | Personal use only. No Web Store release. Load it unpacked. |
 | D2 | Save in the browser (`chrome.storage.local`), with JSON and CSV export. |
 | D3 | Auto-save whichever term he opens on the Grade Report. |
-| D4 | CGPA uses final grades, with midterms as provisional. Exclude PE and NSTP. |
+| D4 | CGPA uses final grades, with midterms as provisional. Count eligible PE grades and exclude NSTP by default. |
 | D5 | Everything shows in the extension popup only. |
 | D6 | v1 extras: term-by-term GPA with a CGPA trend, and a what-if calculator. |
 | D7 | **A failed grade = 0 grade points.** The failing marks are 0.0 (and 0.5 if SOLAR ever shows it, which is unconfirmed). **Their units still count** in the weighted denominator and in the unit tally. (Resolves OQ-1.) |
@@ -49,7 +49,7 @@ SOLAR (`https://solar.feutech.edu.ph`) shows one trimester of grades at a time o
 ### Goals
 - G1. Automatically capture the term shown on the Grade Report, without Juan clicking anything.
 - G2. Keep one saved copy per term. Re-opening a term updates that copy in place.
-- G3. Show accurate unit-weighted GPA and CGPA under Juan's rules: finals first, midterms as provisional, PE and NSTP excluded, failed grades counted as 0 with their units, and every retake attempt counted.
+- G3. Show accurate unit-weighted GPA and CGPA using finals first and midterms as provisional. Count eligible PE grades, exclude NSTP by default, count failed grades as 0 with their units, and count every retake attempt.
 - G3a. Tally and show **total units taken** across all captured terms, using the same set of courses as the CGPA (§7.5).
 - G4. Show per-term GPA and a CGPA trend.
 - G5. Let Juan try projected grades and see the resulting CGPA.
@@ -89,7 +89,7 @@ SOLAR (`https://solar.feutech.edu.ph`) shows one trimester of grades at a time o
 | US7 | As Juan, I enter projected grades for my current courses or a hypothetical future term and see my projected CGPA. |
 | US8 | As Juan, I export all my grades as JSON or CSV for my own records. |
 | US9 | As Juan, I restore my data from a JSON export after reinstalling or moving to another computer. |
-| US10 | As Juan, I change which course-code prefixes count as PE or NSTP if the defaults are wrong. |
+| US10 | As Juan, I change which course-code prefixes and exact codes to exclude if the defaults are wrong. |
 | US11 | As Juan, I pick another saved term from a selector and see that term's GPA and units. |
 | US12 | As Juan, I fail a course and retake it later, and both attempts count: both grades go into my CGPA and both sets of units go into my total units taken. |
 
@@ -121,7 +121,7 @@ Priority: **M**ust / **S**hould / **C**ould / **W**on't (v1).
 |---|---|---|
 | FR-20 | M | Compute a unit-weighted CGPA across all saved terms, using each course's final grade. |
 | FR-21 | M | If a course's final is blank and its midterm is a numeric 0.0–4.0 grade, use the midterm as **provisional**. Mark the CGPA and that term's GPA as provisional whenever at least one midterm was used. |
-| FR-22 | M | Exclude PE and NSTP courses, detected by a configurable list of course-code prefixes (default `PE`, `NSTP`) plus an exact-code list. See §7.3. |
+| FR-22 | M | Count PE under the usual grade rules and exclude courses by a configurable list of course-code prefixes (default `NSTP`, `NSTPCWTS`) plus an exact-code list. Saved terms recalculate with these rules when the popup opens. See §7.3. |
 | FR-23 | M | Exclude the special values 6.0 (passed), 7.0 (dropped), 8.0 (credited), 9.0 / `INC` (incomplete) and 9.5 (hold), and blanks. |
 | FR-24 | M | Count numeric grades from 0.0 to 4.0. A failing mark (**0.0**, and **0.5** if SOLAR ever shows it) is counted as **0 grade points**. The course's **units still count** in the denominator and in total units taken (D7, §7.1). |
 | FR-25 | M | Compute a per-term GPA with the same rules. |
@@ -137,7 +137,7 @@ Priority: **M**ust / **S**hould / **C**ould / **W**on't (v1).
 | FR-30 | M | Term-by-term GPA list in chronological order (academic year, then trimester). |
 | FR-31 | M | CGPA trend: a simple inline SVG line chart in the popup. Each point is the running CGPA after that term, plotted over term labels. Provisional points are drawn hollow or dashed. No chart library, and no remote code. |
 | FR-40 | M | What-if calculator. **Mode A:** override the projected grade of any saved course, for example a current course whose final isn't posted, or a blank one. **Mode B:** add a hypothetical future term with courses (units plus projected grade). |
-| FR-41 | M | The what-if shows the projected CGPA, the difference from the current CGPA, and **projected total units taken**. It uses the same inclusion rules (PE/NSTP excluded, special values excluded, fails = 0 with units, all retakes counted). A projected failed grade is entered as 0. |
+| FR-41 | M | The what-if shows the projected CGPA, the difference from the current CGPA, and **projected total units taken**. It uses the same inclusion rules (eligible PE counts, NSTP excluded by default, special values excluded, fails = 0 with units, all retakes counted). A projected failed grade is entered as 0. |
 | FR-42 | M | What-if inputs are never written into saved grades. They persist only as `whatIfDraft`, so a half-finished scenario survives closing the popup. A "Reset" button clears it. |
 | FR-43 | S | What-if grade input is limited to the valid FEU Tech grade steps (OQ-3). |
 
@@ -148,7 +148,7 @@ Priority: **M**ust / **S**hould / **C**ould / **W**on't (v1).
 | FR-50 | M | Export JSON: the full stored data plus export metadata (§6.2). Downloaded with an `<a download>` link from the popup. |
 | FR-51 | M | Export CSV: one row per course (§6.3). |
 | FR-52 | S | Import/restore JSON. Validate the schema and `schemaVersion`. Show a summary first (for example, "3 terms will be added, 2 updated"), then apply. Merge mode: an imported term replaces the saved one only if its `capturedAt` is newer. Optionally replace all. |
-| FR-53 | M | Settings: editable PE/NSTP exclusion prefixes and codes, and a reset-to-defaults button. |
+| FR-53 | M | Settings for editing course-code exclusion prefixes and exact codes, with a reset-to-defaults button. |
 | FR-54 | S | "Clear all data", with a typed or double confirm. |
 
 ---
@@ -200,7 +200,7 @@ interface Course {
 }
 
 interface Settings {
-  excludePrefixes: string[];      // default ["PE", "NSTP"] (needs verification, OQ-2)
+  excludePrefixes: string[];      // default ["NSTP", "NSTPCWTS"]
   excludeCodes: string[];         // default []  exact codes, case-insensitive
   includeOverrides: string[];     // default []  exact codes forced back in
 }
@@ -232,7 +232,7 @@ The export wraps the stored data with metadata. It contains grades only, with no
   "exportedAt": "2026-12-09T04:40:00+08:00",
   "student": { "solarId": "…", "name": "…" },
   "terms": { "20262027-1": { "…": "SavedTerm" } },
-  "settings": { "excludePrefixes": ["PE", "NSTP"], "excludeCodes": [], "includeOverrides": [] },
+  "settings": { "excludePrefixes": ["NSTP", "NSTPCWTS"], "excludeCodes": [], "includeOverrides": [] },
   "summary": {                    // derived at export time, for reference only (not read back on import)
     "cgpa": 0, "cgpaProvisional": false,
     "latestTermKey": "20262027-1", "latestTermGpa": 0,
@@ -256,7 +256,7 @@ The export wraps the stored data with metadata. It contains grades only, with no
 | `final` | `4.0` | Raw text |
 | `grade_used` | `4.0` | The grade that goes into the CGPA, or blank if excluded |
 | `grade_source` | `final` / `midterm` / `` | `midterm` means provisional |
-| `status` | `counted` / `counted_failed` / `provisional` / `excluded_pe_nstp` / `excluded_special` / `excluded_blank` / `excluded_unknown` | `counted_failed` = failing mark counted as 0 points, units counted |
+| `status` | `counted` / `counted_failed` / `provisional` / `excluded_course_code` / `excluded_special` / `excluded_blank` / `excluded_unknown` | `counted_failed` = failing mark counted as 0 points, units counted |
 | `attempt` | `1` / `2` | Informational. 1 = first saved attempt of this course code, 2+ = retake (by term order). Doesn't affect the math. |
 | `captured_at` | `2026-12-09T04:40:00+08:00` | |
 
@@ -302,7 +302,7 @@ Normalize the text by trimming, collapsing whitespace and comparing case-insensi
 
 ```
 pick(course):
-  if isExcludedCourse(course.code):            return excluded_pe_nstp
+  if isExcludedCourse(course.code):            return course_code
   F = classify(course.final)
   M = classify(course.midterm)
   if F in (graded, failed):                    return (points(F), source = final)
@@ -314,14 +314,14 @@ points(x) = 0 if x.kind == failed else x.value     # D7: failing marks are worth
 
 If the final is posted as a special value (for example `INC` or `7.0`), **don't** fall back to the midterm. Only a blank final allows the midterm fallback.
 
-**PE / NSTP detection (`isExcludedCourse`).** The code is uppercased, then all spaces, dots and hyphens are removed:
+**Course-code exclusions (`isExcludedCourse`).** The code is uppercased, then all spaces, dots and hyphens are removed.
 
 1. If the code is in `settings.includeOverrides`, include it.
 2. If it's in `settings.excludeCodes`, exclude it.
-3. If it matches `^(PE|NSTP)\d*[A-Z]?$` for any prefix in `settings.excludePrefixes` (anchored at the start, followed only by an optional number and an optional letter), exclude it. Examples: `PE1`, `PE 2`, `P.E. 3`, `NSTP1`, `NSTP 2`, `NSTP-CWTS 1`.
+3. If it matches a prefix in `settings.excludePrefixes`, followed only by optional digits and an optional letter, exclude it. The default prefixes match codes such as `NSTP1`, `NSTP 2` and `NSTP-CWTS 1`.
 4. Otherwise include it.
 
-Anchoring keeps codes like `PED…` or `PERS…` from matching. **The actual FEU Tech PE and NSTP codes are unverified** (OQ-2). Juan can edit the lists in Settings.
+PE codes such as `PE1`, `PE 2`, `P.E. 3`, and the verified SOLAR codes `GED0004`, `GED0015`, and `GED0023` follow the standard grade rules by default. Explicitly configured exclusions and inclusion overrides still apply.
 
 ### 7.4 Formulas
 
@@ -353,20 +353,20 @@ The total units taken is exactly the CGPA's denominator.
 
 | Included | Excluded |
 |---|---|
-| Attempts with a passing final (1.0–4.0) | PE and NSTP courses |
+| Attempts with a passing final (1.0–4.0), including PE | Course-code exclusions, including NSTP by default |
 | **Failed attempts** (0.0, and 0.5 if shown): units counted, 0 points (D7) | Special values 6.0 (passed), 7.0 (dropped), 8.0 (credited), 9.0 / `INC`, 9.5 (hold) |
 | **Every retake attempt**, each with its own units (D9) | Blank / not-posted grades (neither final nor midterm usable) |
 | Provisional attempts (blank final, numeric midterm): units counted, marked provisional | Unknown grade text |
 
 ### 7.6 Worked example (**example data, made up, not Juan's grades**)
 
-The example includes a **failed course** (CS102, final 0.0 in T2) and its **retake** (CS102 again, final 2.5 in T1 of the next AY).
+The example includes a **failed course** (CS102, final 0.0 in T2) and its **retake** (CS102 again, final 3.0 in T1 of the next AY).
 
 | Term | Code | Units | Midterm | Final | Points used | Why |
 |---|---|---|---|---|---|---|
 | AY 2025–2026 T1 | MATH101 | 3 | 3.5 | 4.0 | 4.0 (final) | counted |
-| AY 2025–2026 T1 | PE1 | 2 | 4.0 | 4.0 | — | excluded: PE (Juan's rule; see OQ-4) |
-| AY 2025–2026 T1 | NSTP1 | 3 | — | 6.0 | — | excluded: NSTP and special 6.0 |
+| AY 2025–2026 T1 | PE1 | 2 | 4.0 | 4.0 | 4.0 (final) | counted |
+| AY 2025–2026 T1 | NSTP1 | 3 | — | 6.0 | — | Excluded by course code |
 | AY 2025–2026 T1 | ENG101 | 3 | 3.0 | 3.5 | 3.5 (final) | counted |
 | AY 2025–2026 T2 | CS102 | 3 | 1.0 | 0.0 | **0** (final, failed) | counted: **failed = 0 points, 3 units counted** |
 | AY 2025–2026 T2 | STAT101 | 3 | 3.5 | 7.0 | — | excluded: dropped |
@@ -377,9 +377,9 @@ The example includes a **failed course** (CS102, final 0.0 in T2) and its **reta
 
 **Term GPAs and term units**
 ```
-T1 2025–26:  points = 3·4.0 + 3·3.5              = 12.0 + 10.5        = 22.5
-             units  = 3 + 3                                            = 6
-             GPA    = 22.5 / 6                                         = 3.75
+T1 2025–26:  points = 3·4.0 + 2·4.0 + 3·3.5 = 12.0 + 8.0 + 10.5       = 30.5
+             units  = 3 + 2 + 3                                        = 8
+             GPA    = 30.5 / 8                                         = 3.8125 → 3.81
 
 T2 2025–26:  points = 3·0 (CS102 failed)                               = 0.0
              units  = 3                                                = 3
@@ -392,33 +392,33 @@ T1 2026–27:  points = 3·3.0 (CS102 retake) + 3·3.5 + 3·3.0 = 9.0 + 10.5 + 9
 
 **CGPA and total units taken**
 ```
-CGPA              = (22.5 + 0.0 + 28.5) / (6 + 3 + 9) = 51.0 / 18 = 2.8333…  → 2.83  [PROVISIONAL]
-Total units taken = 6 + 3 + 9 = 18
-                    (includes the failed CS102 attempt's 3 units and the CS102 retake's 3 units;
-                     excludes PE1 2, NSTP1 3, STAT101 dropped 3, THESIS1 blank 1)
+CGPA              = (30.5 + 0.0 + 28.5) / (8 + 3 + 9) = 59.0 / 20 = 2.95  [PROVISIONAL]
+Total units taken = 8 + 3 + 9 = 20
+                    (includes PE1's 2 units and 3 units for each CS102 attempt.
+                     NSTP1, dropped STAT101, and blank THESIS1 contribute zero units.)
 ```
 
 **Running tally (trend table)**
 ```
-After T1 25-26:  running CGPA 22.5 / 6  = 3.75     running units  6
-After T2 25-26:  running CGPA 22.5 / 9  = 2.50     running units  9
-After T1 26-27:  running CGPA 51.0 / 18 = 2.83     running units 18   (provisional)
+After T1 25-26:  running CGPA 30.5 / 8  ≈ 3.81     running units  8
+After T2 25-26:  running CGPA 30.5 / 11 ≈ 2.77     running units 11
+After T1 26-27:  running CGPA 59.0 / 20 = 2.95     running units 20   (provisional)
 ```
 
 **Headline numbers (Overview), if T1 2026–27 was captured most recently**
 ```
 GPA (AY 2026–2027 · Term 1) : 3.17  [PROVISIONAL]
-CGPA                        : 2.83  [PROVISIONAL]
-Total units taken           : 18    [PROVISIONAL]
+CGPA                        : 2.95  [PROVISIONAL]
+Total units taken           : 20    [PROVISIONAL]
 ```
 
 **What-if (example):** Juan projects DS201 = 4.0 and ALGO201 = 3.5 and adds a hypothetical term with one 3-unit course at 3.5.
 
 ```
-Projected points = 51.0 − 3·3.5 − 3·3.0 + 3·4.0 + 3·3.5 + 3·3.5
-                 = 51.0 − 10.5 − 9.0 + 12.0 + 10.5 + 10.5 = 64.5
-Projected total units taken = 18 + 3 = 21
-Projected CGPA   = 64.5 / 21 = 3.0714…  → 3.07   (Δ +0.24 vs 2.83)
+Projected points = 59.0 − 3·3.5 − 3·3.0 + 3·4.0 + 3·3.5 + 3·3.5
+                 = 59.0 − 10.5 − 9.0 + 12.0 + 10.5 + 10.5 = 72.5
+Projected total units taken = 20 + 3 = 23
+Projected CGPA   = 72.5 / 23 = 3.1521…  → 3.15   (Δ +0.20 vs 2.95)
 ```
 
 ---
@@ -501,7 +501,7 @@ Popup size: about 380 × 560 px, with internal scrolling. No injected UI on the 
 
 - Each GPA/CGPA tile gets a **PROVISIONAL** badge if it includes a midterm-based grade.
 - Subline: "**M** terms saved."
-- Exclusions summary (collapsed): "Excluded: x PE/NSTP · y special (6/7/8/9/INC/9.5) · z not posted."
+- Exclusions summary (collapsed) groups rows by reason, such as “Excluded by course code”, “special marks”, and “not posted”.
 - Last capture: "Last saved: AY 2026–2027 · Term 1, Dec 9, 2026 4:40 AM PHT." If the last attempt failed, show the reason instead.
 - If nothing is saved: "Open SOLAR → Grade Report to start capturing."
 
@@ -518,7 +518,7 @@ Popup size: about 380 × 560 px, with internal scrolling. No injected UI on the 
 
 ### 9.4 What-if
 - **Projected CGPA** at the top, with Δ vs the current CGPA and **projected total units taken**. A projected 0 (failed) grade adds its units and 0 points.
-- **Mode A, saved courses:** a list grouped by term. Each course has units and a grade dropdown/input (default = current grade used). PE/NSTP and special-value courses are shown disabled with a reason.
+- **Mode A, saved courses** are grouped by term. Each course shows its units and an eligible course has a grade input with the current grade as its placeholder. For courses excluded by code, marked with a special value, or carrying zero units, the row shows the reason in place of the input.
 - **Mode B, hypothetical term:** "+ Add hypothetical course" rows with code (optional), units and grade.
 - **Reset** clears the draft. Saved grades are never modified.
 
@@ -582,13 +582,13 @@ All timestamps are displayed in Asia/Manila (PHT).
 | **Update in place (FR-04, FR-09)** | Capturing the same term twice leaves one entry. If the grades changed, the courses are replaced and `capturedAt` is newer. If they're identical, storage isn't rewritten (Should). |
 | **No SOLAR requests (FR-05)** | Code review and DevTools Network show no requests started by the extension. There's no "sync all" control. |
 | **Guards (FR-07, FR-08)** | Fixtures for an empty table, a missing table and a login page leave saved data unchanged, and `lastCapture.reason` is set correctly. |
-| **CGPA (FR-20–25)** | The §7.6 example data gives CGPA **2.83**, **provisional**. Term GPAs are 3.75, 0.00 and 3.17. Unit tests cover every special value, PE/NSTP prefix variants (`PE1`, `PE 2`, `P.E. 3`, `NSTP-CWTS 1`), blank finals with midterms, and special-value finals that must **not** fall back to the midterm. |
+| **CGPA (FR-20–25)** | The §7.6 example data gives CGPA **2.95**, **provisional**. Term GPAs are 3.81, 0.00 and 3.17. Unit tests cover the verified PE codes, PE and NSTP prefix variants, failed and provisional PE grades, and special-value finals with numeric midterms. |
 | **Failed grades (FR-24, D7)** | A 0.0 final gives 0 points and its units are in the denominator: the example's T2 GPA is 0.00 over 3 units. If a 0.5 appears, it's treated the same. |
 | **Retakes (FR-27, D9)** | The example's CS102 appears in T2 2025–26 (0.0) and T1 2026–27 (2.5). Both attempts are in the CGPA and in total units (6 units total for CS102). No attempt is dropped. |
-| **Total units taken (FR-26, FR-29, D8)** | The example gives **18**. Capturing a new term adds its counted units. Re-capturing a saved term replaces its contribution and doesn't double-count. PE/NSTP, special values and blanks add nothing. |
+| **Total units taken (FR-26, FR-29, D8)** | The example gives **20**, including eligible PE units. Capturing a new term adds its counted units. Re-capturing a saved term replaces its contribution. Courses excluded by code, special values and blanks add zero units. |
 | **Headline numbers (FR-28, D10)** | The Overview shows GPA, CGPA and Total units taken at the top. The GPA defaults to the most recently captured term. The term selector changes the GPA tile and its term label. The selection persists across popup opens until the next capture. |
-| **Trend (FR-30–31)** | The chart and table show terms in chronological order. Running CGPA for the example is 3.75 → 2.50 → 2.83, and running units taken is 6 → 9 → 18. Provisional points are visually distinct. |
-| **What-if (FR-40–42)** | The §7.6 what-if gives **3.07**, Δ **+0.24**, 21 projected total units taken. Closing and reopening the popup keeps the draft. Saved grades are unchanged afterwards. |
+| **Trend (FR-30–31)** | The chart and table show terms in chronological order. Running CGPA for the example is 3.81 → 2.77 → 2.95, and running units taken is 8 → 11 → 20. Provisional points are visually distinct. |
+| **What-if (FR-40–42)** | The §7.6 what-if gives **3.15**, Δ **+0.20**, and **23** projected total units taken. Closing and reopening the popup keeps the draft. Saved grades are unchanged afterwards. |
 | **Export (FR-50–51)** | The JSON export re-imports into identical data. The CSV has the §6.3 columns, one row per course, and opens correctly in Excel with UTF-8 characters. |
 | **Import (FR-52)** | A valid export restores all terms. An invalid or wrong-version file is rejected with a message, and nothing changes. Merge keeps the newer `capturedAt` per term. |
 | **Settings (FR-53)** | Adding or removing an exclusion prefix changes the CGPA immediately and persists. |
@@ -603,7 +603,7 @@ All timestamps are displayed in Asia/Manila (PHT).
 |---|---|---|---|
 | M1 | **Verify SOLAR live** | Juan signs in to SOLAR on the dev machine. Record the real selectors, the term value format, whether term switching reloads the page, the PE/NSTP codes as SOLAR writes them, and the grade strings actually used. Save anonymized HTML fixtures. | Every §8.2 selector confirmed or corrected. OQ-2 answered. |
 | M2 | **Parser + storage** | `parse` module (pure functions, tested on fixtures), upsert logic in `chrome.storage.local`, content script triggers | Auto-capture and update-in-place criteria pass |
-| M3 | **CGPA engine** | Classification (including failed = 0), PE/NSTP rules, retakes, term GPA, CGPA, running CGPA, total units taken, provisional flag | §7.6 unit tests pass |
+| M3 | **CGPA engine** | Classification (including failed = 0), course-code exclusions, retakes, term GPA, CGPA, running CGPA, total units taken, provisional flag | §7.6 unit tests pass |
 | M4 | **Popup: Overview + Terms** | Three headline tiles (GPA with term selector, CGPA, Total units taken), exclusions, term list and detail | UI criteria pass |
 | M5 | **Trend + What-if** | SVG chart, what-if modes A and B | Trend and what-if criteria pass |
 | M6 | **Data: export/import/settings** | JSON/CSV export, JSON import, settings | Export/import/settings criteria pass |
@@ -617,7 +617,7 @@ All timestamps are displayed in Asia/Manila (PHT).
 |---|---|---|
 | Selectors came from a third-party extension and may be stale or wrong | Capture fails or reads wrong columns | M1 live verification. Map columns by header text. Clear `parse_error` instead of saving bad data. |
 | SOLAR changes its layout | Silent capture failures | Detect a missing table or headers and surface it in the popup. Fixtures for regression tests. |
-| Grading-rule uncertainty (whether 0.5 appears, PE exclusion, what total units include) | Wrong CGPA or units tally | Failing marks held in one constant. Open questions listed. Juan's decisions D7 and D9 settle 0.0 and retakes. |
+| Grading-rule uncertainty (whether 0.5 appears, which courses carry numeric grades) | Wrong CGPA or units tally | Failing marks are defined in one constant. D4 and D7–D9 define PE inclusion, failing grades, counted units and retakes. |
 | Provisional midterms mistaken for final standing | Misleading CGPA | PROVISIONAL badge wherever the CGPA or a term GPA appears, including the trend |
 | Term switch done without a reload (AJAX) | Missed captures | `MutationObserver` fallback (FR-03), confirmed in M1 |
 | Tuition hold (9.5) overwrites posted grades on re-capture | Lost data | Flag "lost posted grades" (FR-10). JSON export as backup. |
@@ -631,13 +631,13 @@ All timestamps are displayed in Asia/Manila (PHT).
 | ID | Question | Why it matters | Current default |
 |---|---|---|---|
 | ~~OQ-1~~ | ~~Does a 0.0 count in the CGPA?~~ **Closed (D7):** a failed grade = 0 points, and its units count. | — | — |
-| OQ-2 | What are FEU Tech's **actual PE and NSTP course codes** on SOLAR (for example `PE1`, `PATHFIT 1`, `NSTP-CWTS 1`)? | Prefix detection may miss or over-match | Prefixes `PE`, `NSTP`, anchored regex |
+| OQ-2 | Which PE and NSTP codes appear on SOLAR? | Prefix detection may miss or over-match | The [report verification](docs/grade-report-verification.md#observed-course-codes-and-marks) lists the observed codes. The default exclusion prefixes are `NSTP` and `NSTPCWTS`. |
 | OQ-3 | Does FEU Tech use only **0.5 steps** (4.0, 3.5, …, 0.5), or can SOLAR show other decimals like 3.25? | What-if input choices and validation | Accept any number 0–4. The dropdown offers 0.5 steps. |
-| OQ-4 | Does FEU Tech officially **exclude PE** from the GWA? The 2018 handbook reportedly doesn't say. Juan wants PE excluded either way. | Only for matching official records | Exclude PE (Juan's decision) |
+| OQ-4 | Does FEU Tech officially exclude PE from the GWA? | Matching official records | The extension counts eligible PE grades under D4. |
 | ~~OQ-5~~ | ~~Retakes: both attempts or one?~~ **Closed (D9):** every attempt counts, both its grade and its units. | — | — |
 | OQ-6 | Does the term dropdown cause a **full page reload**, or does the page update in place? | Whether the `MutationObserver` fallback is needed | Assume reload, keep the fallback |
 | OQ-7 | Should `capturedAt` mean "last changed" or "last seen"? | How the popup labels freshness | Last changed (skip identical writes) |
-| OQ-8 | Are there other non-graded courses besides PE and NSTP (for example internship or correlation, usually 6.0)? | Already excluded if marked 6.0. Only matters if they're given numeric grades. | Rely on special-value exclusion |
+| OQ-8 | Which other courses use special marks, such as internships or correlation courses marked 6.0? | Eligibility when a numeric grade appears | Apply the standard grade classification and configured course-code exclusions. |
 | OQ-9 | Does SOLAR show the **term as selected via the `selected` attribute**, or only via JS state? | Term detection | Check the attribute, then `select.value` |
-| OQ-10 | Should **total units taken** also include **PE/NSTP** units, or **credited (8.0) / passed (6.0)** units? | Could make the tally differ from the CGPA denominator | Same set as the CGPA: PE/NSTP, 6.0 and 8.0 excluded (§7.5) |
+| OQ-10 | Which units count toward total units taken? | Consistency with the CGPA denominator | Use the same attempts as CGPA. Count eligible PE units and exclude courses by code and special marks such as 6.0 and 8.0 (§7.5). |
 | OQ-11 | Does SOLAR ever show **0.5** as a failing mark? | Decides whether 0.5 must map to 0 points | Treat 0.5 as failed = 0 (note only, unconfirmed) |
